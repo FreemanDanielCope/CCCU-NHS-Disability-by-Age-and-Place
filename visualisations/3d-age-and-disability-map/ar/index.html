@@ -1,77 +1,11 @@
 <!doctype html>
 <html lang="en-GB">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>3D Age and Disability Map · GLB in AR</title>
-        <style>
-            html, body { margin: 0 !important; width: auto !important; height: auto !important; overflow: hidden; }
-            #arjs-video { position: fixed !important; z-index: 0 !important; }
-            #scene { position: fixed; inset: 0; z-index: 1; }
-            nav { position: fixed; z-index: 2; top: max(.75rem, env(safe-area-inset-top)); left: .75rem; right: .75rem; display: flex; flex-wrap: wrap; gap: .75rem; padding: .65rem .8rem; border-radius: .5rem; background: #fff; color: #183b3a; font: 1rem system-ui, sans-serif; }
-            nav a { color: #005e57; }
-            #status { flex-basis: 100%; margin: 0; }
-        </style>
-        <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.7/aframe/build/aframe-ar.js"></script>
-        <script src="https://raw.githack.com/AR-js-org/studio-backend/master/src/modules/marker/tools/gesture-detector.js"></script>
-        <script src="https://raw.githack.com/AR-js-org/studio-backend/master/src/modules/marker/tools/gesture-handler.js"></script>
-    </head>
-
-    <body>
-        <nav aria-label="AR viewer">
-            <a href="../">Back to interactive map</a>
-            <a href="../../3d-categorical-bubble-plot/marker.png" target="_blank" rel="noopener">View this AR marker</a>
-            <a href="../Disability_by_Age_and_Place_Stacked_Column_Map.glb" download>Download GLB</a>
-            <p id="status" role="status">Allow camera access and point at the marker.</p>
-        </nav>
-        <a-scene
-            vr-mode-ui="enabled: false;"
-            loading-screen="enabled: false;"
-            renderer="alpha: true; antialias: true;"
-            arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono; cameraParametersUrl: ../camera_para.dat;"
-            id="scene"
-            embedded
-            gesture-detector
-        >
-            <a-assets>
-                <a-asset-item
-                    id="animated-asset"
-                    src="../Disability_by_Age_and_Place_Stacked_Column_Map.glb"
-                ></a-asset-item>
-            </a-assets>
-
-            <a-marker
-                id="animated-marker"
-                type="pattern"
-                preset="custom"
-                url="assets/marker.patt"
-                raycaster="objects: .clickable"
-                emitevents="true"
-                cursor="fuse: false; rayOrigin: mouse;"
-            >
-                <a-entity
-                    id="map-model"
-                    scale="3.3057851326519074 3.3057851326519074 3.3057851326519074"
-                    gltf-model="#animated-asset"
-                    class="clickable"
-                    gesture-handler
-                ></a-entity>
-            </a-marker>
-
-            <a-entity camera></a-entity>
-        </a-scene>
-        <script>
-            const statusText = document.getElementById("status");
-            const marker = document.getElementById("animated-marker");
-            marker.addEventListener("markerFound", () => { statusText.textContent = "Marker found. Move your phone to explore the model."; });
-            marker.addEventListener("markerLost", () => { statusText.textContent = "Marker out of view. Point your camera at the marker."; });
-            document.getElementById("map-model").addEventListener("model-error", () => {
-                statusText.textContent = "The 3D model could not load. Reload this page to try again.";
-            });
-            window.addEventListener("camera-error", () => {
-                statusText.textContent = "Camera access is unavailable. Check your browser permissions or open the interactive map.";
-            });
-        </script>
-    </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=../../3d-proportional-symbol-map/ar/">
+  <link rel="canonical" href="https://freemandanielcope.github.io/CCCU-NHS-Disability-by-Age-and-Place/visualisations/3d-proportional-symbol-map/ar/">
+  <title>3D proportional-symbol map</title>
+</head>
+<body><p><a href="../../3d-proportional-symbol-map/ar/">Open the 3D proportional-symbol map</a></p></body>
 </html>
