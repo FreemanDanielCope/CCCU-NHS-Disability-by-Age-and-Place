@@ -9,7 +9,7 @@
 <p>For one English integrated care board, follow an age group across to its four disability categories. A thicker line means a larger percentage of people in that age group.</p>
 <div class="controls"><label>Integrated care board<select id="board"></select></label><label>Age group<select id="age"><option value="">All ages</option></select></label><label>Disability category<select id="category"><option value="">All categories</option></select></label></div>
 
-<p><a href="ar/">Open in AR</a> · <a href="../terrain-heat-map/marker.png">View marker</a> · <a href="Weighted_Bipartite_Graph.glb" download>Download weighted bipartite graph for all 42 ICBs (.glb)</a></p><section><svg viewBox="0 0 560 340" aria-label="Weighted bipartite graph linking age groups to disability categories"></svg><p>Select a node to focus its connections. Select it again to show all nodes of that type.</p>
+<p><a href="ar/">Open in AR</a> · <a href="../extruded-3d-choropleth-map/marker.png">View marker</a> · <a href="Weighted_Bipartite_Graph.glb" download>Download weighted bipartite graph for all 42 ICBs (.glb)</a></p><section><svg viewBox="0 0 560 340" aria-label="Weighted bipartite graph linking age groups to disability categories"></svg><p>Select a node to focus its connections. Select it again to show all nodes of that type.</p>
 <p role="status" id="status">Loading census data…</p><details><summary>View counts and percentages</summary><div class="scroll" tabindex="0"><table><thead><tr><th>Age</th><th>Category</th><th>People</th><th>Age group total</th><th>Share</th></tr></thead><tbody></tbody></table></div></details></section>
 <footer>For academic purposes only. Source: Office for National Statistics (2023), <a href="https://www.ons.gov.uk/datasets/RM069/editions/2021/versions/1">Census 2021, Disability by general health by age (RM069)</a>.</footer>
 <script>
@@ -60,7 +60,7 @@ function render(){
   statusLine.textContent=visible.length===1?board.value+' · Age '+r.age_group+' · '+names[r.cat]+': '+fmt.format(r.people)+' of '+fmt.format(r.icb_age_group_total)+' people ('+r.percent_of_icb_age_group.toFixed(2)+'%).':board.value+' · '+visible.length+' connections shown.';
 }
 async function start(){
-  const res=await fetch('../bubble-map/Full_ICB_XYZ%281%29.glb');if(!res.ok)throw Error();
+  const res=await fetch('../3d-categorical-bubble-plot/Full_ICB_XYZ%281%29.glb');if(!res.ok)throw Error();
   const bytes=await res.arrayBuffer(),length=new DataView(bytes).getUint32(12,true);
   const model=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length)));
   rows=model.nodes.filter(n=>Number.isFinite(n.extras?.percent_of_icb_age_group)).map(n=>({...n.extras,cat:n.mesh}));
