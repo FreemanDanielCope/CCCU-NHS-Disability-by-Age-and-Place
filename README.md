@@ -17,7 +17,7 @@ The project uses Census 2021 data to explore how reported disability varies by a
 
 ## Using the AR views
 
-On the [project homepage](https://freemandanielcope.github.io/CCCU-NHS-Disability-by-Age-and-Place/), choose **View marker** and display the marker on another screen or print it. On your phone, choose **Open in AR**, allow camera access and point the camera at the marker. The first three visualisations include demo videos and downloadable GLB models.
+On the [project homepage](https://freemandanielcope.github.io/CCCU-NHS-Disability-by-Age-and-Place/), choose **View marker** and display the marker on another screen or print it. On your phone, choose **Open in AR**, allow camera access and point the camera at the marker. The first three visualisations include demo videos. The 3D Age and Disability Map also has a [downloadable GLB](visualisations/3d-age-and-disability-map/Disability_by_Age_and_Place_Stacked_Column_Map.glb) and a [standalone AR viewer for the GLB](https://freemandanielcope.github.io/CCCU-NHS-Disability-by-Age-and-Place/visualisations/3d-age-and-disability-map/ar/). The standalone viewer uses the [bubble plot marker](visualisations/3d-categorical-bubble-plot/marker.png).
 
 ## Data source
 
