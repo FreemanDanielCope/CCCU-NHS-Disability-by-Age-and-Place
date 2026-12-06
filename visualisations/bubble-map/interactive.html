@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D categorical bubble plot | Disability by age and place</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#143b39;font:1rem/1.5 system-ui,sans-serif}main{max-width:80rem;margin:auto;padding:clamp(1rem,3vw,3rem)}a{color:#005e57}h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.05;letter-spacing:-.04em;margin:.5em 0}p{max-width:75ch}.controls{display:flex;flex-wrap:wrap;gap:1rem;margin:1.5rem 0}.controls label{flex:1 1 13rem;font-weight:600}select{display:block;width:100%;font:inherit;padding:.45rem;margin-top:.3rem}#plot{height:clamp(28rem,69vh,48rem);background:white}summary{cursor:pointer;font-weight:bold}details{margin:1rem 0}.scroll{max-height:25rem;overflow:auto}table{border-collapse:collapse;width:100%;background:white}td,th{padding:.45rem .65rem;border-bottom:1px solid #d5deda;text-align:left}thead{position:sticky;top:0;background:#e6eee8}small{display:block;margin-top:1rem}
+</style>
+<script defer src="https://cdn.plot.ly/plotly-gl3d-2.35.2.min.js"></script>
+</head><body><main>
+<a href="../../">← Both visualisations</a>
+<h1>3D categorical bubble plot</h1>
+<p>Each bubble shows one disability category within an English integrated care board (ICB) and age group. Larger bubbles represent a higher percentage of that group. Colour identifies the disability category.</p>
+<div class="controls"><label>Integrated care board<select id="board"></select></label><label>Age group<select id="age"></select></label><label>Disability category<select id="category"></select></label></div>
+<p>Drag to rotate, scroll or pinch to zoom, and hover over a bubble to inspect its value. The data table gives the same values for the selected filters.</p>
+<div id="plot" aria-label="Rotatable 3D bubble plot"></div><p id="status" role="status">Loading model…</p>
+<details><summary>View data table</summary><div class="scroll" tabindex="0"><table><thead><tr><th>Integrated care board</th><th>Age group</th><th>Disability category</th><th>People</th><th>Group total</th><th>Percentage</th></tr></thead><tbody></tbody></table></div></details>
+<small>For academic purposes only. Data from the Office for National Statistics, <a href="https://www.ons.gov.uk/datasets/RM069/editions/2021/versions/1">Census 2021, Disability by general health by age (RM069)</a>.</small>
+</main><script>
+const fields = ['icb','age_group','disability_category'];
+const filters = Array.from(document.querySelectorAll('select'));
+const plot = document.querySelector('#plot');
+const statusLine = document.querySelector('#status');
+const colors = ['#468cbe','#149a87','#cf9421','#a65c97'];
+let rows, levels, names;
+function axis(title, values, labels) {
+  return {title, tickmode:'array', tickvals:values, ticktext:labels, range:[-.6,values.length-.4], tickfont:{size:10}};
+}
+async function render() {
+  const selected = rows.filter(row => fields.every((f,i) => !filters[i].value || row.extras[f] === filters[i].value));
+  const tbody = document.querySelector('tbody');
+  const fragment = document.createDocumentFragment();
+  for (const {extras:e,mesh} of selected) {
+    const tr = fragment.appendChild(document.createElement('tr'));
+    for (const value of [e.icb,e.age_group,names[mesh],e.people.toLocaleString('en-GB'),e.icb_age_group_total.toLocaleString('en-GB'),e.percent_of_icb_age_group.toFixed(2)+'%']) {
+      tr.insertCell().textContent=value;
+    }
+  }
+  tbody.replaceChildren(fragment);
+  statusLine.textContent=selected.length.toLocaleString('en-GB')+' bubbles shown.';
+  if (!window.Plotly) {statusLine.textContent+=' The chart could not load. Open the data table to explore the values.';return;}
+  const traces=names.map((name,i)=>{
+    const group=selected.filter(n=>n.mesh===i);
+    return {type:'scatter3d',mode:'markers',name,showlegend:group.length>0,
+      x:group.map(n=>n.extras.x_icb_index-1),y:group.map(n=>n.extras.y_age_index-1),z:group.map(n=>n.mesh),
+      marker:{sizemode:'diameter',size:group.map(n=>36*n.scale[0]),color:colors[i],opacity:1},
+      customdata:group.map(({extras:e})=>[e.icb,e.age_group,name,e.percent_of_icb_age_group,e.people,e.icb_age_group_total]),
+      hovertemplate:'%{customdata[0]}<br>Age %{customdata[1]} · %{customdata[2]}<br>%{customdata[3]:.2f}% (%{customdata[4]:,} of %{customdata[5]:,})<extra></extra>'};
+  });
+  const seq = a=>a.map((_,i)=>i);
+  const boards=levels[0],ages=levels[1];
+  const layout={margin:{l:0,r:0,b:0,t:0},uirevision:'icb',showlegend:false,
+    scene:{xaxis:axis('ICB number',seq(boards),boards.map((_,i)=>(i%5===0||i===41)?String(i+1):'')),
+      yaxis:axis('Age group',seq(ages),ages),zaxis:axis('Category',seq(names),names.map((_,i)=>String(i+1))),
+      aspectmode:'manual',aspectratio:{x:2.7,y:1.15,z:.85}}};
+  try {await Plotly.react(plot,traces,layout,{responsive:true,scrollZoom:true,displaylogo:false,modeBarButtonsToRemove:['toImage']});}
+  catch {statusLine.textContent+=' The 3D view is unavailable in this browser. Open the data table to explore the values.';}
+}
+async function start() {
+  const response=await fetch('Full_ICB_XYZ%281%29.glb');
+  if (!response.ok) throw Error('Model unavailable');
+  const bytes=await response.arrayBuffer();
+  const length=new DataView(bytes).getUint32(12,true);
+  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length)));
+  rows=model.nodes.filter(n=>n.extras && Number.isFinite(n.extras.percent_of_icb_age_group));
+  names=model.meshes.slice(0,4).map(m=>m.name);
+  levels=fields.map(f=>Array.from(new Set(rows.map(n=>n.extras[f]))));
+  filters.forEach((select,i)=>{
+    select.add(new Option(['All boards','All ages','All categories'][i],''));
+    levels[i].forEach((value,j)=>select.add(new Option(i===1?value:(j+1)+'. '+(i===2?names[j]:value),value)));
+    select.addEventListener('change',render);
+  });
+  const key=document.createElement('p');
+  key.textContent=names.map((name,i)=>(i+1)+'. '+name).join(' · ');
+  plot.before(key);
+  await render();
+}
+window.addEventListener('DOMContentLoaded',()=>start().catch(()=>{statusLine.textContent='The model could not be loaded. Reload the page to try again.';}));
+</script></body></html>
