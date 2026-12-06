@@ -23,6 +23,8 @@ On the [project homepage](https://freemandanielcope.github.io/CCCU-NHS-Disabilit
 
 Office for National Statistics (2023), [*Disability by general health by age*](https://www.ons.gov.uk/datasets/RM069/editions/2021/versions/1), Census 2021, dataset RM069, version 1.
 
+[Download the screened and filtered ONS workbook](data/ONS_Census_2021_ICB_Age_Disability_Screened.xlsx) for the age and disability extract. It contains 1,720 observations across eight age bands and five disability categories for 42 English integrated care boards and Wales. The Excel file includes the dataset and ONS metadata sheets.
+
 The [3D map's data snapshot](visualisations/3d-age-and-disability-map/rm069.json) uses the ONS published observations for [countries](https://api.beta.ons.gov.uk/v1/datasets/RM069/editions/2021/versions/1/json?area-type=ctry), [English regions](https://api.beta.ons.gov.uk/v1/datasets/RM069/editions/2021/versions/1/json?area-type=rgn) and [ICBs](https://api.beta.ons.gov.uk/v1/datasets/RM069/editions/2021/versions/1/json?area-type=icb). Its [data preparation script](visualisations/3d-age-and-disability-map/prepare_data.py) accepts those three responses in that order. It stores one national Wales series and leaves out the duplicate Wales entries in the other downloads. The map reuses the generalised ICB and country boundaries from the choropleth, with approximate inset positions for regional and country columns.
 
 The new map uses [A-Frame](https://aframe.io/) and [AR.js 3.4.7](https://github.com/AR-js-org/AR.js/tree/3.4.7). Its bundled camera calibration file is the [default AR.js calibration](https://github.com/AR-js-org/AR.js/blob/3.4.7/data/data/camera_para.dat).
