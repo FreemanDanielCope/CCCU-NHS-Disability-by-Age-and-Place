@@ -1,9 +1,18 @@
 "use strict";
 
-const ages = ["0–14", "15–24", "25–34", "35–44", "45–54", "55–64", "65–74", "75+"];
+const ageBands = [
+  ["0–14", "#4ac7ed"],
+  ["15–24", "#f4a43b"],
+  ["25–34", "#4bb789"],
+  ["35–44", "#e583c5"],
+  ["45–54", "#427de0"],
+  ["55–64", "#f0d85d"],
+  ["65–74", "#a78cec"],
+  ["75+", "#ed715b"]
+];
+const ages = ageBands.map(([label]) => label);
 const health = ["Good health", "Not good health", "Does not apply"];
 const disability = ["Limited a lot", "Limited a little", "Not disabled", "Does not apply"];
-const colours = ["#b051ed", "#52dfff", "#24a577", "#b4c1d2"];
 const regions = {
   "North East": "North East and North Cumbria",
   "North West": "Greater Manchester",
@@ -157,7 +166,7 @@ function makeAtlas(shapes) {
             const height = 10 * count / total;
             const x = position.x + (a - 3.5) * pitch;
             const z = position.z + (h - 1) * pitch * 1.35;
-            segments.push({area, a, h, d, count, total, colour: colours[d], x, z, y: baseHeight + height / 2, pitch, height});
+            segments.push({area, a, h, d, count, total, x, z, y: baseHeight + height / 2, pitch, height});
             baseHeight += height;
           }
         }
@@ -167,12 +176,19 @@ function makeAtlas(shapes) {
   const bars = new THREE.InstancedMesh(
     new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({roughness: 0.75}), segments.length);
   const transform = new THREE.Object3D();
-  segments.forEach(({colour, x, y, z, pitch, height}, index) => {
+  // Use the same age hue across a stack, with a separate shade for each disability category.
+  const dark = new THREE.Color("#122532");
+  const light = new THREE.Color("#ffffff");
+  const ageColours = ageBands.map(([, hex]) => {
+    const colour = new THREE.Color(hex);
+    return [colour.clone().lerp(dark, 0.58), colour.clone().lerp(dark, 0.29), colour, colour.clone().lerp(light, 0.52)];
+  });
+  segments.forEach(({a, d, x, y, z, pitch, height}, index) => {
     transform.position.set(x, y, z);
     transform.scale.set(pitch * 0.84, height, pitch * 0.93);
     transform.updateMatrix();
     bars.setMatrixAt(index, transform.matrix);
-    bars.setColorAt(index, new THREE.Color(colour));
+    bars.setColorAt(index, ageColours[a][d]);
   });
   root.add(bars);
   const halo = new THREE.Mesh(new THREE.RingGeometry(0.33, 0.365, 36),
@@ -433,4 +449,12 @@ select.addEventListener("change", () => choose(select.value));
 lookup("overview").addEventListener("click", () => choose(""));
 lookup("export").addEventListener("click", exportCSV);
 arButton.addEventListener("click", toggleAR);
+for (const [label, colour] of ageBands) {
+  const item = document.createElement("li");
+  const swatch = document.createElement("span");
+  swatch.setAttribute("aria-hidden", "true");
+  swatch.style.backgroundColor = colour;
+  item.append(swatch, label);
+  lookup("age-legend").append(item);
+}
 start().catch(error => {status.textContent = error.message;});

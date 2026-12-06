@@ -13,7 +13,7 @@ The project uses Census 2021 data to explore how reported disability varies by a
 | 3D Categorical Bubble Plot | Compares disability categories across eight age groups and 42 English integrated care boards (ICBs). Larger bubbles represent higher percentages within an ICB and age group. | [Plot, AR viewer and assets](visualisations/3d-categorical-bubble-plot/) |
 | Extruded 3D Choropleth Map | Shows the share of residents reporting limited day-to-day activities across England and Wales. Taller areas and warmer colours indicate higher percentages. | [Interactive map](Disability_by_Age_and_Place.html) · [AR viewer and assets](visualisations/extruded-3d-choropleth-map/) |
 | Weighted Bipartite Graph | Links age groups to disability categories within a selected English ICB. The interactive graph also provides a table of counts and percentages. | [Graph, AR viewer and assets](visualisations/weighted-bipartite-graph/) |
-| 3D Age and Disability Map | Displays all eight age bands, three general health groups and four disability categories for 53 areas in a single 3D scene. Includes marker-based AR, an exact-value table and a CSV export of all 5,088 observations. | [Map, AR and data](visualisations/3d-age-and-disability-map/) |
+| 3D Age and Disability Map | Displays eight colour-coded age bands, three general health groups and four disability categories for 53 areas in a single 3D scene. Disability categories use shades of each age colour. Includes marker-based AR, an exact-value table and a CSV export of all 5,088 observations. | [Map, AR and data](visualisations/3d-age-and-disability-map/) |
 
 ## Using the AR views
 
