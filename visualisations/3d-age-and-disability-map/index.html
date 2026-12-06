@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Age and Disability Map | Disability by Age and Place</title>
+  <link rel="stylesheet" href="view.css">
+  <script defer src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <script defer src="view.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="../../">← Disability by Age and Place</a>
+    <h1>3D Age and Disability Map</h1>
+    <p>Explore disability, age and self-reported general health across England and Wales.</p>
+  </header>
+  <section class="explorer" aria-label="Disability atlas">
+    <div class="viewport" id="viewport">
+      <div id="desktop" aria-label="Rotatable map of 53 areas"></div>
+      <div id="ar-root"></div>
+      <p id="segment" class="segment" hidden></p>
+    </div>
+    <div class="toolbar" aria-label="View controls">
+      <label for="area">Find an area
+        <select id="area" disabled><option value="">All 53 areas</option></select>
+      </label>
+      <button id="overview" type="button" disabled>Reset view</button>
+      <button id="ar-toggle" type="button" disabled>Open in AR</button>
+      <a href="../extruded-3d-choropleth-map/marker.png" target="_blank" rel="noopener">View AR marker</a>
+    </div>
+    <p class="status" id="status" role="status">Loading Census 2021 data…</p>
+    <aside class="key" aria-label="Chart key">
+      <p><strong>Read the columns</strong> · Within each area, age runs left to right: 0–14, 15–24, 25–34, 35–44, 45–54, 55–64, 65–74, 75+. The three rows, from north to south, show good health, not good health and does not apply.</p>
+      <ul class="legend" aria-label="Disability categories">
+        <li><i class="limited-lot"></i>Limited a lot</li><li><i class="limited-little"></i>Limited a little</li><li><i class="not-disabled"></i>Not disabled</li><li><i class="not-applicable"></i>Does not apply</li>
+      </ul>
+      <p>Segment height shows a cell’s share of all residents in that area, on the same scale across the maps. Drag to rotate, scroll to zoom, or select an area in the map or menu to inspect it.</p>
+    </aside>
+    <details id="details" class="details">
+      <summary id="detail-title">Exact counts and percentages</summary>
+      <div class="detail-inner">
+        <ul class="legend" aria-label="Disability categories">
+          <li><i class="limited-lot"></i>Limited a lot</li><li><i class="limited-little"></i>Limited a little</li><li><i class="not-disabled"></i>Not disabled</li><li><i class="not-applicable"></i>Does not apply</li>
+        </ul>
+        <p>Table percentages use the sum of all four disability categories within the same area, age band and health group. An em dash indicates a zero denominator.</p>
+        <div class="table-wrap" role="region" aria-label="Census data table" tabindex="0">
+          <table>
+            <caption id="table-caption">Census 2021 estimates</caption>
+            <thead><tr><th scope="col">Age band</th><th scope="col">General health</th><th scope="col">Disability category</th><th scope="col">People</th><th scope="col">Group total</th><th scope="col">Share</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </section>
+  <footer>
+    <button id="export" type="button" disabled>Download all 5,088 observations (CSV)</button>
+    <p>For academic purposes only. Source: Office for National Statistics (2023), <a href="https://www.ons.gov.uk/datasets/RM069/editions/2021/versions/1">Census 2021, Disability by general health by age (RM069)</a>. Country, region and ICB figures are separately published estimates and cover overlapping populations. Regional and country insets use approximate column locations. Base map reuses the project’s generalised ONS boundaries. Contains National Statistics data and OS data © Crown copyright and database right 2022.</p>
+  </footer>
+</main>
+</body>
+</html>
