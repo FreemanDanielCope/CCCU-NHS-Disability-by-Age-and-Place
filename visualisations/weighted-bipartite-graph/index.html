@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weighted bipartite graph | Disability by age and place</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#183c39;font:1rem/1.5 system-ui,sans-serif}main{max-width:68rem;margin:auto;padding:clamp(1rem,4vw,3.5rem)}a{color:#005e57}h1{font-size:clamp(2rem,5vw,3.75rem);letter-spacing:-.045em;line-height:1.05;margin:.55em 0 .25em}p{max-width:72ch}section{background:white;border:1px solid #cdd9d2;border-radius:12px;padding:clamp(.7rem,2vw,1.5rem)}.controls{display:flex;flex-wrap:wrap;gap:.8rem;margin:1.4rem 0}label{flex:1 1 13rem;font-weight:650}select{display:block;width:100%;margin-top:.25rem;padding:.5rem;font:inherit}svg{display:block;width:100%;max-height:58vh;min-height:270px}svg text{fill:#203c3b;font:15px system-ui,sans-serif}.node{cursor:pointer}.node:hover text,.node:focus text{text-decoration:underline}.node:focus{outline:2px solid #874200}summary{cursor:pointer;font-weight:650}.scroll{overflow:auto;max-height:25rem}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:.45rem .6rem;text-align:left;border-bottom:1px solid #d5deda}thead{position:sticky;top:0;background:#edf3ef}footer{margin-top:2rem;font-size:.9rem}
+</style></head><body><main>
+<a href="../../">← All visualisations</a>
+<h1>Weighted bipartite graph</h1>
+<p>For one English integrated care board, follow an age group across to its four disability categories. A thicker line means a larger percentage of people in that age group.</p>
+<div class="controls"><label>Integrated care board<select id="board"></select></label><label>Age group<select id="age"><option value="">All ages</option></select></label><label>Disability category<select id="category"><option value="">All categories</option></select></label></div>
+<p><a href="Weighted_Bipartite_Graph.glb" download>Download weighted bipartite graph for Kent and Medway (.glb)</a></p><section><svg viewBox="0 0 560 340" aria-label="Weighted bipartite graph linking age groups to disability categories"></svg><p>Select a node to focus its connections. Select it again to show all nodes of that type.</p>
+<p role="status" id="status">Loading census data…</p><details><summary>View counts and percentages</summary><div class="scroll" tabindex="0"><table><thead><tr><th>Age</th><th>Category</th><th>People</th><th>Age group total</th><th>Share</th></tr></thead><tbody></tbody></table></div></details></section>
+<footer>For academic purposes only. Source: Office for National Statistics (2023), <a href="https://www.ons.gov.uk/datasets/RM069/editions/2021/versions/1">Census 2021, Disability by general health by age (RM069)</a>.</footer>
+<script>
+const board=document.querySelector('#board'), age=document.querySelector('#age'), category=document.querySelector('#category');
+const svg=document.querySelector('svg'), statusLine=document.querySelector('#status');
+const colours=['#28749b','#19856f','#b47110','#924c83'];
+const fmt=new Intl.NumberFormat('en-GB');
+let rows,ages,names;
+function element(tag,attrs,parent=svg){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+  parent.append(el);
+  return el;
+}
+function label(text,x,y,parent,anchor='start'){
+  element('text',{x,y,'text-anchor':anchor},parent).textContent=text;
+}
+function node(select,value,x,y,title,colour,left){
+  const active=!select.value||select.value===value;
+  const group=element('g',{class:'node',role:'button',tabindex:0,'aria-label':title,'aria-pressed':select.value===value,opacity:active?1:.42});
+  element('circle',{cx:x,cy:y,r:7,fill:colour},group);
+  label(title,left?x-13:x+13,y+5,group,left?'end':'start');
+  function toggle(){
+    select.value=select.value===value?'':value;
+    render();
+    Array.from(svg.querySelectorAll('.node')).find(el=>el.getAttribute('aria-label')===title)?.focus();
+  }
+  group.addEventListener('click',toggle);
+  group.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggle();}});
+}
+function render(){
+  svg.replaceChildren();
+  const tbody=document.querySelector('tbody');tbody.replaceChildren();
+  const local=rows.filter(r=>r.icb===board.value);
+  const visible=local.filter(r=>(!age.value||age.value===r.age_group)&&(!category.value||category.value===names[r.cat]));
+  label('Age group',94,20,svg,'end');label('Disability category',352,20,svg);
+  for(const r of visible){
+    const y=46+ages.indexOf(r.age_group)*39, end=60+r.cat*84;
+    const pct=r.percent_of_icb_age_group.toFixed(2)+'%';
+    const edge=element('path',{d:'M104 '+y+' C196 '+y+' 250 '+end+' 340 '+end,fill:'none',stroke:colours[r.cat],'stroke-opacity':.68,'stroke-width':r.percent_of_icb_age_group*.24,'stroke-linecap':'round'});
+    element('title',{},edge).textContent=r.age_group+' · '+names[r.cat]+' · '+pct;
+    const tr=tbody.insertRow();
+    for(const cell of [r.age_group,names[r.cat],fmt.format(r.people),fmt.format(r.icb_age_group_total),pct]) tr.insertCell().textContent=cell;
+  }
+  ages.forEach((a,i)=>node(age,a,104,46+i*39,a,'#234c48',true));
+  names.forEach((name,i)=>node(category,name,340,60+i*84,name,colours[i],false));
+  const r=visible[0];
+  statusLine.textContent=visible.length===1?board.value+' · Age '+r.age_group+' · '+names[r.cat]+': '+fmt.format(r.people)+' of '+fmt.format(r.icb_age_group_total)+' people ('+r.percent_of_icb_age_group.toFixed(2)+'%).':board.value+' · '+visible.length+' connections shown.';
+}
+async function start(){
+  const res=await fetch('../bubble-map/Full_ICB_XYZ%281%29.glb');if(!res.ok)throw Error();
+  const bytes=await res.arrayBuffer(),length=new DataView(bytes).getUint32(12,true);
+  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length)));
+  rows=model.nodes.filter(n=>Number.isFinite(n.extras?.percent_of_icb_age_group)).map(n=>({...n.extras,cat:n.mesh}));
+  ages=[...new Set(rows.map(r=>r.age_group))];names=model.meshes.slice(0,4).map(m=>m.name);
+  for(const [select,values] of [[board,[...new Set(rows.map(r=>r.icb))]],[age,ages],[category,names]]){
+    for(const v of values)select.add(new Option(v,v));
+    select.addEventListener('change',render);
+  }
+  board.value='Kent and Medway';render();
+}
+start().catch(()=>{statusLine.textContent='The census data could not load. Reload the page to try again.';});
+</script></main></body></html>
