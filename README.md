@@ -15,6 +15,10 @@ The project uses Census 2021 data to explore how reported disability varies by a
 | Weighted Bipartite Graph | Links age groups to disability categories within a selected English ICB. The interactive graph also provides a table of counts and percentages. | [Graph, AR viewer and assets](visualisations/weighted-bipartite-graph/) |
 | 3D proportional-symbol map | Displays eight colour-coded age bands, three general health groups and four disability categories for 53 areas in a single 3D scene. Disability categories use shades of each age colour. Includes marker-based AR, an exact-value table and a CSV export of all 5,088 observations. | [Map, AR and data](visualisations/3d-proportional-symbol-map/) |
 
+## Knowledge atlas
+
+The [knowledge atlas](https://freemandanielcope.github.io/CCCU-NHS-Disability-by-Age-and-Place/knowledge-atlas/) is an Obsidian-style 3D node map of the references, concepts and outputs behind the project. Its [files and Obsidian vault](knowledge-atlas/) are in the repository.
+
 ## Using the AR views
 
 On the [project homepage](https://freemandanielcope.github.io/CCCU-NHS-Disability-by-Age-and-Place/), choose **View marker** and display the marker on another screen or print it. On your phone, choose **Open in AR**, allow camera access and point the camera at the marker. All four visualisations include demo videos, including the [3D proportional-symbol map AR demo (24 seconds)](https://freemandanielcope.github.io/CCCU-NHS-Disability-by-Age-and-Place/visualisations/3d-proportional-symbol-map/demo.mp4). The 3D proportional-symbol map also has a [downloadable GLB](visualisations/3d-proportional-symbol-map/3D_Proportional_Symbol_Map.glb) and a [standalone AR viewer for the GLB](https://freemandanielcope.github.io/CCCU-NHS-Disability-by-Age-and-Place/visualisations/3d-proportional-symbol-map/ar/). The standalone viewer uses the [bubble plot marker](visualisations/3d-categorical-bubble-plot/marker.png).
