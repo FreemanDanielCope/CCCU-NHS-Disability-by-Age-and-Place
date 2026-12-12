@@ -1,0 +1,50 @@
+{
+  "showTags": false,
+  "showOrphans": true,
+  "colorGroups": [
+    {
+      "query": "tag:#lobe/frontal",
+      "color": {
+        "a": 1,
+        "rgb": 14082815
+      }
+    },
+    {
+      "query": "tag:#lobe/parietal",
+      "color": {
+        "a": 1,
+        "rgb": 15527148
+      }
+    },
+    {
+      "query": "tag:#lobe/occipital",
+      "color": {
+        "a": 1,
+        "rgb": 13496575
+      }
+    },
+    {
+      "query": "tag:#lobe/temporal",
+      "color": {
+        "a": 1,
+        "rgb": 16771286
+      }
+    },
+    {
+      "query": "tag:#lobe/cerebellum",
+      "color": {
+        "a": 1,
+        "rgb": 15524000
+      }
+    },
+    {
+      "query": "tag:#lobe/brainstem",
+      "color": {
+        "a": 1,
+        "rgb": 16762062
+      }
+    }
+  ],
+  "nodeSizeMultiplier": 1.2,
+  "lineSizeMultiplier": 0.6
+}

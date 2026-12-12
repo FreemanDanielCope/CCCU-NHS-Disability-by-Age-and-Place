@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lobe Atlas: Disability by Age and Place</title>
+<meta name="claude:search" content="A rotating 3D knowledge graph of reading notes, styled like an Obsidian graph view arranged into brain lobes. Each node is a reference, concept or project output on disability data visualisation and immersive AR; drag to rotate, scroll to zoom and click a node to read its citation and linked notes. Dark background with softly glowing tinted nodes and monospace labels.">
+<style>
+  :root { --fg:#d8d8d4; --dim:#7c7c78; --faint:#4a4a47; --panel:rgba(18,18,18,.92); }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:#141414; color:var(--fg);
+    font:12px/1.45 ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace; overflow:hidden; }
+  canvas { display:block; width:100vw; height:100vh; cursor:grab; touch-action:none; }
+  canvas.dragging { cursor:grabbing; }
+  .bar { position:fixed; top:14px; letter-spacing:.08em; text-transform:uppercase; pointer-events:none; }
+  .bar.left { left:16px; } .bar.right { right:16px; color:var(--dim); }
+  .bar b { font-weight:500; color:#e6e6e2; } .bar i { font-style:normal; color:var(--faint); text-transform:none; letter-spacing:.04em; margin-left:.8em; }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#cfcfcb; box-shadow:0 0 8px #fff8; margin-right:.6em; vertical-align:1px; }
+  #search { position:fixed; top:40px; left:16px; width:230px; background:transparent; border:1px solid #2c2c2a; color:var(--fg);
+    font:inherit; padding:5px 8px; border-radius:3px; outline:none; }
+  #search:focus { border-color:#5a5a56; }
+  #legend { position:fixed; left:16px; bottom:16px; color:var(--dim); line-height:1.9; }
+  #legend span { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:0; }
+  #legend button { all:unset; cursor:pointer; display:block; letter-spacing:.06em; }
+  #legend button:hover, #legend button.on { color:#eee; }
+  #legend .k { margin-top:8px; color:var(--faint); }
+  #panel { position:fixed; top:70px; right:16px; width:min(360px, calc(100vw - 32px)); max-height:calc(100vh - 230px); overflow:auto;
+    background:var(--panel); border:1px solid #2c2c2a; border-radius:4px; padding:14px 16px; display:none; }
+  #panel.show { display:block; }
+  #panel .kind { padding-right:18px; color:var(--dim); letter-spacing:.1em; text-transform:uppercase; font-size:11px; }
+  #panel h2 { font-size:14px; margin:6px 0 8px; color:#f0f0ec; font-weight:600; }
+  #panel p { margin:6px 0; } #panel .cite { color:#a9a9a4; border-left:2px solid #333; padding-left:8px; }
+  #panel a { color:#bcd6ff; word-break:break-all; }
+  #panel ul { list-style:none; padding:0; margin:6px 0 0; }
+  #panel li button { all:unset; cursor:pointer; color:#cfcfcb; } #panel li button:hover { color:#fff; text-decoration:underline; }
+  #panel li small { color:var(--faint); margin-left:6px; }
+  #panel .x { all:unset; cursor:pointer; position:absolute; right:12px; top:10px; color:var(--dim); }
+  #tip { position:fixed; pointer-events:none; background:var(--panel); border:1px solid #333; padding:4px 7px; border-radius:3px; display:none; max-width:280px; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Interactive 3D knowledge graph of the project's references and concepts"></canvas>
+<div class="bar left"><span class="dot"></span><b>Lobe — Atlas — V2</b><i>disability by age and place · reference vault</i></div>
+<div class="bar right">Drag — rotate &nbsp; Scroll — zoom &nbsp; Click — focus &nbsp; L — labels</div>
+<input id="search" type="search" placeholder="search notes…" aria-label="Search notes">
+<div id="legend"></div>
+<div id="panel" role="dialog" aria-live="polite"></div>
+<div id="tip"></div>
+<script>
+const DATA = /*DATA*/;
+
+// ---------- graph setup ----------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize(){ DPR = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize', resize); resize();
+
+let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+const gauss = () => { let u=0,v=0; while(!u) u=rnd(); v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+
+const SCALE = 230;
+const lobes = DATA.lobes;
+const nodes = DATA.nodes.map(n => ({...n, nb:new Set()}));
+const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+const edges = []; const seen = new Set();
+for (const n of nodes) for (const t of n.links) {
+  if (!byId[t]) { console.warn('missing link', n.id, t); continue; }
+  const k = [n.id,t].sort().join('|'); if (seen.has(k)) continue; seen.add(k);
+  edges.push([n, byId[t]]); n.nb.add(byId[t]); byId[t].nb.add(n);
+}
+for (const n of nodes) {
+  const c = lobes[n.lobe].centre;
+  n.x = c[0]*SCALE + gauss()*45; n.y = c[1]*SCALE + gauss()*45; n.z = c[2]*SCALE + gauss()*45;
+  n.deg = n.nb.size;
+  n.r = n.kind==='hub' ? 9 : n.kind==='output' ? 5.5 : n.kind==='ref' ? 3.6 + Math.min(n.deg,6)*.35 : 2.4 + Math.min(n.deg,8)*.3;
+}
+// small force layout in 3D
+(function layout(){
+  for (let it=0; it<380; it++){
+    const a = 1 - it/380;
+    for (let i=0;i<nodes.length;i++){ const p=nodes[i];
+      for (let j=i+1;j<nodes.length;j++){ const q=nodes[j];
+        let dx=p.x-q.x, dy=p.y-q.y, dz=p.z-q.z, d2=dx*dx+dy*dy+dz*dz+1;
+        if (d2>90000) continue; const f = 900/d2*a;
+        p.x+=dx*f; p.y+=dy*f; p.z+=dz*f; q.x-=dx*f; q.y-=dy*f; q.z-=dz*f; } }
+    for (const [p,q] of edges){ const same = p.lobe===q.lobe;
+      const dx=q.x-p.x, dy=q.y-p.y, dz=q.z-p.z, d=Math.hypot(dx,dy,dz)||1;
+      const f = (d-(same?42:110))/d*(same?.04:.006)*a;
+      p.x+=dx*f; p.y+=dy*f; p.z+=dz*f; q.x-=dx*f; q.y-=dy*f; q.z-=dz*f; }
+    for (const n of nodes){ const c=lobes[n.lobe].centre, k=.03*a;
+      n.x+=(c[0]*SCALE-n.x)*k; n.y+=(c[1]*SCALE-n.y)*k; n.z+=(c[2]*SCALE-n.z)*k; }
+  }
+})();
+// lobe stats and label anchors
+for (const [k,l] of Object.entries(lobes)){
+  const m = nodes.filter(n=>n.lobe===k); l.count = m.length;
+  l.x = m.reduce((s,n)=>s+n.x,0)/m.length; l.y = Math.max(...m.map(n=>n.y))+34; l.z = m.reduce((s,n)=>s+n.z,0)/m.length;
+}
+// ghost dust: dim satellites around lobes + brain-shaped shell
+const dust = [];
+for (const [k,l] of Object.entries(lobes)) for (let i=0;i<70;i++)
+  dust.push({x:l.centre[0]*SCALE+gauss()*70, y:l.centre[1]*SCALE+gauss()*60, z:l.centre[2]*SCALE+gauss()*70, a:.18+rnd()*.25, s:.6+rnd()*1.4, tint:l.tint});
+for (let i=0;i<1300;i++){ const u=rnd()*2-1, t=rnd()*Math.PI*2, s=Math.sqrt(1-u*u), r=.85+rnd()*.3;
+  dust.push({x:s*Math.cos(t)*SCALE*1.55*r, y:u*SCALE*1.35*r - 10, z:s*Math.sin(t)*SCALE*1.75*r, a:.05+rnd()*.12, s:.5+rnd()*.8, tint:[200,200,200]}); }
+
+// ---------- camera ----------
+let yaw = -0.55, pitch = 0.18, dist = 1500, auto = true;
+const focal = () => Math.min(W,H)*1.05;
+function proj(p){
+  const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  let x = p.x*cy - p.z*sy, z = p.x*sy + p.z*cy;
+  let y = p.y*cp - z*sp; z = p.y*sp + z*cp;
+  const k = focal()/(dist+z);
+  return {sx:W/2 + x*k, sy:H/2 - y*k, k, z};
+}
+
+// ---------- state ----------
+let hover=null, sel=null, query='', lobeFilter=null, allLabels=false;
+const kindName = {hub:'Project hub', ref:'Reference', concept:'Concept', output:'Project output'};
+const col = (t,a) => `rgba(${t[0]},${t[1]},${t[2]},${a})`;
+function matches(n){ if (!query) return false; const q=query.toLowerCase();
+  return n.label.toLowerCase().includes(q) || (n.cite||'').toLowerCase().includes(q) || (n.note||'').toLowerCase().includes(q); }
+function active(n){
+  if (sel) return n===sel || sel.nb.has(n);
+  if (hover) return n===hover || hover.nb.has(n);
+  if (query) return matches(n);
+  if (lobeFilter) return n.lobe===lobeFilter;
+  return null; // nothing focused
+}
+
+// ---------- draw ----------
+function frame(){
+  if (auto) yaw += 0.0012;
+  ctx.clearRect(0,0,W,H);
+  const g = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);
+  g.addColorStop(0,'#1d1d1c'); g.addColorStop(1,'#111');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const focusOn = !!(sel||hover||query||lobeFilter);
+
+  for (const d of dust){ const p=proj(d); if (p.k<=0) continue;
+    ctx.fillStyle = col(d.tint, d.a*(focusOn?.5:1)); ctx.fillRect(p.sx, p.sy, d.s*p.k*1.3, d.s*p.k*1.3); }
+
+  for (const n of nodes){ n.p = proj(n); }
+  ctx.lineWidth = .6;
+  for (const [a,b] of edges){
+    const on = focusOn && active(a) && active(b) && (!(sel||hover) || a===(sel||hover) || b===(sel||hover));
+    ctx.strokeStyle = on ? 'rgba(235,235,230,.55)' : `rgba(200,200,195,${focusOn?.04:.13})`;
+    ctx.lineWidth = on ? 1 : .6;
+    ctx.beginPath(); ctx.moveTo(a.p.sx,a.p.sy); ctx.lineTo(b.p.sx,b.p.sy); ctx.stroke();
+  }
+
+  const order = [...nodes].sort((a,b)=>b.p.z-a.p.z);
+  for (const n of order){
+    const t = lobes[n.lobe].tint, act = active(n), dim = focusOn && !act;
+    const r = n.r*n.p.k*1.6, alpha = dim ? .18 : 1;
+    if (!dim && (n.kind==='hub'||n.kind==='output'||act)){
+      const gl = ctx.createRadialGradient(n.p.sx,n.p.sy,0,n.p.sx,n.p.sy,r*(n.kind==='hub'?6:3.4));
+      gl.addColorStop(0,col(t,n.kind==='hub'?.45:.25)); gl.addColorStop(1,col(t,0));
+      ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(n.p.sx,n.p.sy,r*(n.kind==='hub'?6:3.4),0,7); ctx.fill();
+    }
+    ctx.fillStyle = col(t, (n.kind==='concept'?.65:.95)*alpha);
+    ctx.beginPath(); ctx.arc(n.p.sx,n.p.sy,Math.max(r,1),0,7); ctx.fill();
+    if (n.kind!=='concept'){ ctx.strokeStyle=`rgba(255,255,255,${.5*alpha})`; ctx.lineWidth=.8;
+      ctx.beginPath(); ctx.arc(n.p.sx,n.p.sy,r+2,0,7); ctx.stroke(); }
+    if (n===sel){ ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(n.p.sx,n.p.sy,r+6,0,7); ctx.stroke(); }
+  }
+
+  // labels
+  ctx.textBaseline='middle'; ctx.font='11px ui-monospace, Menlo, Consolas, monospace';
+  const placed=[];
+  const pri = {hub:0, output:1, ref:2, concept:3};
+  for (const n of [...order].reverse().sort((a,b)=>(a===sel||a===hover?-1:pri[a.kind])-(b===sel||b===hover?-1:pri[b.kind]))){
+    const act = active(n);
+    const key = n.kind==='hub' || n.kind==='output' || n.deg>=5;
+    const show = focusOn ? act : (allLabels || key);
+    if (!show) continue;
+    const x = n.p.sx + n.r*n.p.k*1.6 + 7, y = n.p.sy, w = ctx.measureText(n.label).width + 8;
+    if (!allLabels && placed.some(b=>x<b[0]+b[2] && x+w>b[0] && Math.abs(y-b[1])<13)) continue;
+    placed.push([x,y,w]);
+    ctx.fillStyle='rgba(20,20,20,.78)'; ctx.fillRect(x-4,y-8,w,16);
+    ctx.fillStyle = (n===sel||n===hover) ? '#fff' : '#cfcfca'; ctx.fillText(n.label,x,y);
+  }
+  // lobe headers
+  for (const [k,l] of Object.entries(lobes)){
+    const p = proj(l), dim = focusOn && lobeFilter!==k && !(sel&&sel.lobe===k) && !(hover&&hover.lobe===k);
+    ctx.globalAlpha = dim ? .35 : 1;
+    ctx.font='bold 12px ui-monospace, Menlo, Consolas, monospace'; ctx.fillStyle=col(l.tint,1);
+    ctx.fillText(l.name, p.sx-20, p.sy-8);
+    ctx.font='10px ui-monospace, Menlo, Consolas, monospace'; ctx.fillStyle='#8a8a86';
+    ctx.fillText(`${l.role} · ${l.count} nodes`, p.sx-20, p.sy+7);
+    ctx.globalAlpha=1;
+  }
+  gizmo();
+  requestAnimationFrame(frame);
+}
+function gizmo(){
+  const ox=W-70, oy=H-55, L=44;
+  ctx.strokeStyle='#555'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(ox,oy,22,0,7); ctx.stroke();
+  const axes=[['A',[1,0,0]],['S',[0,1,0]],['R',[0,0,1]]];
+  ctx.font='10px ui-monospace, monospace'; ctx.fillStyle='#888';
+  for (const [t,v] of axes){
+    const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+    let x=v[0]*cy-v[2]*sy, z=v[0]*sy+v[2]*cy, y=v[1]*cp-z*sp;
+    ctx.strokeStyle='#aaa'; ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox+x*L, oy-y*L); ctx.stroke();
+    ctx.fillText(t, ox+x*(L+8)-3, oy-y*(L+8));
+  }
+}
+
+// ---------- interaction ----------
+function pick(mx,my){ let best=null, bd=1e9;
+  for (const n of nodes){ if(!n.p) continue; const r=Math.max(n.r*n.p.k*1.6,3)+5, d=Math.hypot(n.p.sx-mx,n.p.sy-my);
+    if (d<r && n.p.z<bd){ bd=n.p.z; best=n; } } return best; }
+let drag=null;
+cv.addEventListener('pointerdown', e=>{ drag={x:e.clientX,y:e.clientY,moved:false}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e=>{
+  if (drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if (Math.abs(dx)+Math.abs(dy)>3){ drag.moved=true; auto=false; cv.classList.add('dragging'); }
+    yaw += dx*.006; pitch = Math.max(-1.4, Math.min(1.4, pitch+dy*.006)); drag.x=e.clientX; drag.y=e.clientY; return; }
+  hover = pick(e.clientX,e.clientY); cv.style.cursor = hover ? 'pointer' : '';
+  const tip=document.getElementById('tip');
+  if (hover){ tip.style.display='block'; tip.textContent = `${kindName[hover.kind]} · ${hover.label}`;
+    tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY+14)+'px'; } else tip.style.display='none';
+});
+cv.addEventListener('pointerup', e=>{ cv.classList.remove('dragging');
+  if (drag && !drag.moved){ const n=pick(e.clientX,e.clientY); select(n); }
+  drag=null; });
+cv.addEventListener('pointerleave', ()=>{ hover=null; document.getElementById('tip').style.display='none'; });
+cv.addEventListener('wheel', e=>{ e.preventDefault(); dist=Math.max(250,Math.min(2200,dist*Math.exp(e.deltaY*.001))); }, {passive:false});
+addEventListener('keydown', e=>{ if (e.target.tagName==='INPUT') return;
+  if (e.key==='l'||e.key==='L') allLabels=!allLabels; if (e.key==='Escape') select(null); if (e.key===' ') auto=!auto; });
+document.getElementById('search').addEventListener('input', e=>{ query=e.target.value.trim(); });
+
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function select(n){
+  sel=n; const P=document.getElementById('panel');
+  if (!n){ P.classList.remove('show'); return; }
+  auto=false;
+  const l=lobes[n.lobe];
+  const nb=[...n.nb].sort((a,b)=>a.kind.localeCompare(b.kind)||a.label.localeCompare(b.label));
+  P.innerHTML = `<button class="x" aria-label="Close">✕</button>
+    <div class="kind">${kindName[n.kind]} · ${l.name} — ${l.role}</div>
+    <h2>${esc(n.label)}</h2>
+    ${n.note?`<p>${esc(n.note)}</p>`:''}
+    ${n.cite?`<p class="cite">${esc(n.cite)}</p>`:''}
+    ${n.url?`<p><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.url)}</a></p>`:''}
+    <div class="kind" style="margin-top:12px">Linked notes (${nb.length})</div>
+    <ul>${nb.map(m=>`<li><button data-id="${m.id}">${esc(m.label)}</button><small>${kindName[m.kind].toLowerCase()} · ${lobes[m.lobe].name.toLowerCase()}</small></li>`).join('')}</ul>`;
+  P.classList.add('show');
+  P.querySelector('.x').onclick=()=>select(null);
+  P.querySelectorAll('li button').forEach(b=>b.onclick=()=>select(byId[b.dataset.id]));
+}
+
+// legend
+const LG=document.getElementById('legend');
+LG.innerHTML = Object.entries(lobes).map(([k,l])=>
+  `<button data-l="${k}"><span style="background:${col(l.tint,1)}"></span>${l.name} <span style="background:none;width:auto;color:#555">${l.count}</span></button>`).join('')
+  + `<div class="k">● ringed = reference / output &nbsp; · plain = concept<br>${nodes.length} notes · ${edges.length} links</div>`;
+LG.querySelectorAll('button').forEach(b=>b.onclick=()=>{ lobeFilter = lobeFilter===b.dataset.l?null:b.dataset.l;
+  LG.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.l===lobeFilter)); });
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
