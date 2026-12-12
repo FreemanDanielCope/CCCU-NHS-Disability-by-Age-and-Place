@@ -35,6 +35,8 @@
   #panel li button { all:unset; cursor:pointer; color:#cfcfcb; } #panel li button:hover { color:#fff; text-decoration:underline; }
   #panel li small { color:var(--faint); margin-left:6px; }
   #panel .x { all:unset; cursor:pointer; position:absolute; right:12px; top:10px; color:var(--dim); }
+  #home { position:fixed; top:40px; right:16px; color:var(--dim); text-decoration:none; letter-spacing:.06em; }
+  #home:hover, #home:focus-visible { color:#fff; }
   #tip { position:fixed; pointer-events:none; background:var(--panel); border:1px solid #333; padding:4px 7px; border-radius:3px; display:none; max-width:280px; }
 </style>
 </head>
@@ -42,6 +44,7 @@
 <canvas id="c" aria-label="Interactive 3D knowledge graph of the project's references and concepts"></canvas>
 <div class="bar left"><span class="dot"></span><b>Lobe — Atlas — V2</b><i>disability by age and place · reference vault</i></div>
 <div class="bar right">Drag — rotate &nbsp; Scroll — zoom &nbsp; Click — focus &nbsp; L — labels</div>
+<a id="home" href="../">← Project homepage</a>
 <input id="search" type="search" placeholder="search notes…" aria-label="Search notes">
 <div id="legend"></div>
 <div id="panel" role="dialog" aria-live="polite"></div>
